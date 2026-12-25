@@ -21,6 +21,8 @@ export class Kart {
     this.friction = 2.4;
     this.turnSpeed = 3.6;
     this.gravityStrength = 480;
+    this.maxEnergy = 100;
+    this.energyCost = 25;
 
     this.reset(x, y);
   }
@@ -37,6 +39,7 @@ export class Kart {
     this.transitionTimer = 0;
     this.boostTimer = 0;
     this.stunTimer = 0;
+    this.energy = this.maxEnergy;
     this.feedbackText = "";
     this.feedbackTimer = 0;
   }
@@ -45,7 +48,24 @@ export class Kart {
     return GravityOrientations[this.gravityIndex];
   }
 
+  rechargeEnergy(amount = this.maxEnergy) {
+    if (this.energy >= this.maxEnergy) {
+      return false;
+    }
+    this.energy = Math.min(this.maxEnergy, this.energy + amount);
+    this.feedbackText = "ENERGY RESTORED";
+    this.feedbackTimer = 0.8;
+    return true;
+  }
+
   cycleGravity(cornerZones = []) {
+    if (this.energy < this.energyCost) {
+      this.feedbackText = "NO ENERGY!";
+      this.feedbackTimer = 0.8;
+      return false;
+    }
+
+    this.energy -= this.energyCost;
     this.gravityIndex = (this.gravityIndex + 1) % GravityOrientations.length;
     this.isGrounded = false;
     this.transitionTimer = 0.35;

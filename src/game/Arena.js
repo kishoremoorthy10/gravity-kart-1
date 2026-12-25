@@ -13,6 +13,10 @@ export class Arena {
       { id: "bridge", label: "BRIDGE", rx: 0.88, ry: 0.5, active: false },
       { id: "gate", label: "SHORTCUT", rx: 0.34, ry: 0.53, active: false },
     ];
+    this.rechargeStations = [
+      { rx: 0.5, ry: 0.82 },
+      { rx: 0.5, ry: 0.33 },
+    ];
     this.stars = Array.from({ length: 55 }, (_, i) => ({
       x: ((i * 73) % 100) / 100,
       y: ((i * 41) % 100) / 100,
@@ -56,6 +60,15 @@ export class Arena {
         if (onActivate) {
           onActivate(sw);
         }
+      }
+    }
+  }
+
+  checkRecharge(kart, w, h, onRecharge) {
+    for (const st of this.rechargeStations) {
+      const dist = Math.hypot(kart.x - st.rx * w, kart.y - st.ry * h);
+      if (dist < kart.radius + 18 && kart.rechargeEnergy()) {
+        if (onRecharge) onRecharge();
       }
     }
   }
@@ -122,6 +135,30 @@ export class Arena {
     ctx.restore();
   }
 
+  _drawRechargeStations(ctx, w, h) {
+    ctx.save();
+    for (const st of this.rechargeStations) {
+      const x = st.rx * w;
+      const y = st.ry * h;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.18)";
+      ctx.strokeStyle = Theme.trackEdge;
+      ctx.shadowColor = Theme.trackGlow;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = Theme.trackEdge;
+      ctx.font = "700 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚡", x, y + 3.5);
+    }
+    ctx.restore();
+  }
+
   /**
    * @param {import("../engine/Renderer.js").Renderer} renderer
    */
@@ -132,6 +169,7 @@ export class Arena {
     this.track.render(ctx, w, h);
     this._drawDynamicBridges(ctx, w, h);
     this._drawSwitches(ctx, w, h);
+    this._drawRechargeStations(ctx, w, h);
     this._drawGravityRails(ctx, w, h);
     this._drawHazards(ctx, w, h);
     this._drawStartFinishGate(ctx, w, h);
@@ -151,6 +189,30 @@ export class Arena {
     ctx.roundRect(w * 0.45, h * 0.14, w * 0.1, 24, 6);
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawRechargeStations(ctx, w, h) {
+    ctx.save();
+    for (const st of this.rechargeStations) {
+      const x = st.rx * w;
+      const y = st.ry * h;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.18)";
+      ctx.strokeStyle = Theme.trackEdge;
+      ctx.shadowColor = Theme.trackGlow;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = Theme.trackEdge;
+      ctx.font = "700 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚡", x, y + 3.5);
+    }
     ctx.restore();
   }
 
@@ -175,6 +237,30 @@ export class Arena {
       ctx.font = "700 9px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(sw.active ? "ON" : sw.label, sx, sy + 24);
+    }
+    ctx.restore();
+  }
+
+  _drawRechargeStations(ctx, w, h) {
+    ctx.save();
+    for (const st of this.rechargeStations) {
+      const x = st.rx * w;
+      const y = st.ry * h;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.18)";
+      ctx.strokeStyle = Theme.trackEdge;
+      ctx.shadowColor = Theme.trackGlow;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = Theme.trackEdge;
+      ctx.font = "700 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚡", x, y + 3.5);
     }
     ctx.restore();
   }
@@ -249,6 +335,30 @@ export class Arena {
     ctx.restore();
   }
 
+  _drawRechargeStations(ctx, w, h) {
+    ctx.save();
+    for (const st of this.rechargeStations) {
+      const x = st.rx * w;
+      const y = st.ry * h;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.18)";
+      ctx.strokeStyle = Theme.trackEdge;
+      ctx.shadowColor = Theme.trackGlow;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = Theme.trackEdge;
+      ctx.font = "700 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚡", x, y + 3.5);
+    }
+    ctx.restore();
+  }
+
   _drawGravityRails(ctx, w, h) {
     const rails = [
       [w * 0.14, h * 0.68, w * 0.24, h * 0.45],
@@ -281,6 +391,30 @@ export class Arena {
     ctx.restore();
   }
 
+  _drawRechargeStations(ctx, w, h) {
+    ctx.save();
+    for (const st of this.rechargeStations) {
+      const x = st.rx * w;
+      const y = st.ry * h;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.18)";
+      ctx.strokeStyle = Theme.trackEdge;
+      ctx.shadowColor = Theme.trackGlow;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = Theme.trackEdge;
+      ctx.font = "700 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚡", x, y + 3.5);
+    }
+    ctx.restore();
+  }
+
   _drawPlatforms(ctx, w, h) {
     const platforms = [
       { x: w * 0.1, y: h * 0.34, w: w * 0.1, h: 16, boost: false },
@@ -305,6 +439,30 @@ export class Arena {
     ctx.restore();
   }
 
+  _drawRechargeStations(ctx, w, h) {
+    ctx.save();
+    for (const st of this.rechargeStations) {
+      const x = st.rx * w;
+      const y = st.ry * h;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.18)";
+      ctx.strokeStyle = Theme.trackEdge;
+      ctx.shadowColor = Theme.trackGlow;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = Theme.trackEdge;
+      ctx.font = "700 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚡", x, y + 3.5);
+    }
+    ctx.restore();
+  }
+
   _drawHazards(ctx, w, h) {
     const pulse = 0.65 + 0.35 * Math.sin(this.time * 6);
     const hazards = this.getHazards(w, h);
@@ -320,6 +478,30 @@ export class Arena {
       ctx.roundRect(hz.x, hz.y, hz.w, hz.h, hz.kind === "moving" ? 6 : 3);
       ctx.fill();
       ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  _drawRechargeStations(ctx, w, h) {
+    ctx.save();
+    for (const st of this.rechargeStations) {
+      const x = st.rx * w;
+      const y = st.ry * h;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.18)";
+      ctx.strokeStyle = Theme.trackEdge;
+      ctx.shadowColor = Theme.trackGlow;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = Theme.trackEdge;
+      ctx.font = "700 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚡", x, y + 3.5);
     }
     ctx.restore();
   }
@@ -341,6 +523,30 @@ export class Arena {
     ctx.font = "700 11px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("START", gx, gy - 50);
+    ctx.restore();
+  }
+
+  _drawRechargeStations(ctx, w, h) {
+    ctx.save();
+    for (const st of this.rechargeStations) {
+      const x = st.rx * w;
+      const y = st.ry * h;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.18)";
+      ctx.strokeStyle = Theme.trackEdge;
+      ctx.shadowColor = Theme.trackGlow;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = Theme.trackEdge;
+      ctx.font = "700 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚡", x, y + 3.5);
+    }
     ctx.restore();
   }
 }

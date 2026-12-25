@@ -73,6 +73,7 @@ function bootstrap() {
         kart.feedbackText = `${sw.label} ACTIVE!`;
         kart.feedbackTimer = 0.9;
       });
+      arena.checkRecharge(kart, width, height, () => sound.playSwitch());
 
       // Level 1 finish-line check
       const fz = arena.getFinishZone(width, height);
@@ -102,6 +103,38 @@ function bootstrap() {
           color: kart.gravity.color,
         }
       );
+
+      // Gravity Energy HUD bar
+      const barW = 140;
+      const barH = 10;
+      const barX = 20;
+      const barY = 18;
+      const ratio = Math.max(0, kart.energy / kart.maxEnergy);
+      const barColor =
+        kart.energy < kart.energyCost
+          ? Theme.hazardCore
+          : ratio <= 0.5
+          ? Theme.accentGold
+          : Theme.boostPad;
+
+      r.ctx.save();
+      r.ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      r.ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+      r.ctx.lineWidth = 1.5;
+      r.ctx.beginPath();
+      r.ctx.roundRect(barX, barY, barW, barH, 4);
+      r.ctx.fill();
+      r.ctx.stroke();
+
+      r.ctx.fillStyle = barColor;
+      r.ctx.beginPath();
+      r.ctx.roundRect(barX + 1, barY + 1, Math.max(0, (barW - 2) * ratio), barH - 2, 3);
+      r.ctx.fill();
+
+      r.ctx.font = "700 11px system-ui, sans-serif";
+      r.ctx.fillStyle = barColor;
+      r.ctx.fillText(`ENERGY ${Math.round(kart.energy)}%`, barX, barY + 24);
+      r.ctx.restore();
     },
   });
 
