@@ -28,6 +28,7 @@ function bootstrap() {
   let levelTime = 0;
   let hasLeftStart = false;
   let levelCompleted = false;
+  let endReason = "";
 
   const { stateManager } = engine;
 
@@ -63,6 +64,7 @@ function bootstrap() {
         levelTime = 0;
         hasLeftStart = false;
         levelCompleted = false;
+        endReason = "";
       }
     },
     update(dt, { input: inp, stateManager: sm, width, height }) {
@@ -121,9 +123,29 @@ function bootstrap() {
       }
       if (hasLeftStart && inFinish) {
         levelCompleted = true;
+        endReason = "FINISH LINE REACHED";
         scoreManager.onLevelComplete();
         sound.playVictory();
         particles.emit(kart.x, kart.y, Theme.accentGold, 24, 180);
+        sm.setState(GameStates.GAME_OVER);
+      }
+
+      // Lose conditions: time limit exceeded or stranded without gravity energy
+      const timeLimit = arena.level >= 2 ? 75 : 90;
+      if (levelTime >= timeLimit) {
+        levelCompleted = false;
+        endReason = "TIME LIMIT EXCEEDED";
+        sound.playHazard();
+        sm.setState(GameStates.GAME_OVER);
+      } else if (
+        kart.energy < kart.energyCost &&
+        !kart.isGrounded &&
+        Math.hypot(kart.vx, kart.vy) < 12 &&
+        levelTime > 2
+      ) {
+        levelCompleted = false;
+        endReason = "OUT OF GRAVITY ENERGY";
+        sound.playHazard();
         sm.setState(GameStates.GAME_OVER);
       }
 
@@ -176,33 +198,45 @@ function bootstrap() {
       if (levelCompleted && arena.level === 1 && (inp.wasPressed("Space") || inp.wasPressed("Enter"))) {
         arena.level = 2;
         sm.setState(GameStates.PLAYING);
-      } else if (inp.wasPressed("Space") || inp.wasPressed("Enter")) {
+      } else if (inp.wasPressed("KeyR")) {
+        sm.setState(GameStates.PLAYING);
+      } else if (inp.wasPressed("KeyM") || inp.wasPressed("Space") || inp.wasPressed("Enter")) {
         arena.level = 1;
         sm.setState(GameStates.MENU);
       }
     },
     render(r) {
       arena.render(r);
-      r.ctx.fillStyle = "rgba(5, 8, 17, 0.7)";
+      r.ctx.fillStyle = "rgba(5, 8, 17, 0.78)";
       r.ctx.fillRect(0, 0, r.width, r.height);
       r.drawCenteredText(
-        levelCompleted
-          ? `LEVEL ${arena.level} COMPLETE! • SCORE ${scoreManager.displayScore}`
-          : "GAME OVER",
-        r.height * 0.44,
+        levelCompleted ? `LEVEL ${arena.level} COMPLETE!` : "RACE FAILED",
+        r.height * 0.36,
         {
-          font: "700 36px system-ui, sans-serif",
+          font: "800 38px system-ui, sans-serif",
           color: levelCompleted ? Theme.boostPad : Theme.hazardCore,
+        }
+      );
+      r.drawCenteredText(endReason, r.height * 0.44, {
+        font: "600 15px system-ui, sans-serif",
+        color: Theme.textMuted,
+      });
+      r.drawCenteredText(
+        `FINAL SCORE: ${scoreManager.displayScore}  •  TIME: ${scoreManager.elapsedTime.toFixed(1)}s`,
+        r.height * 0.52,
+        {
+          font: "700 18px system-ui, sans-serif",
+          color: Theme.textPrimary,
         }
       );
       r.drawCenteredText(
         levelCompleted && arena.level === 1
-          ? "Press SPACE or ENTER for LEVEL 2"
-          : "Press SPACE or ENTER for Menu",
-        r.height * 0.54,
+          ? "SPACE / ENTER: Level 2  •  R: Restart  •  M: Menu"
+          : "R: Restart Level  •  SPACE / M: Menu",
+        r.height * 0.62,
         {
-          font: "500 16px system-ui, sans-serif",
-          color: Theme.textMuted,
+          font: "500 15px system-ui, sans-serif",
+          color: Theme.trackEdge,
         }
       );
     },
