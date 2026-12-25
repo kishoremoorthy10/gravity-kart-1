@@ -30,6 +30,18 @@ function bootstrap() {
   let levelCompleted = false;
   let endReason = "";
 
+  function resetLevel() {
+    kart.maxEnergy = arena.level >= 2 ? 75 : 100;
+    kart.reset(renderer.width * 0.16, renderer.height * 0.82, 0);
+    arena.resetSwitches();
+    scoreManager.reset();
+    particles.particles.length = 0;
+    levelTime = 0;
+    hasLeftStart = false;
+    levelCompleted = false;
+    endReason = "";
+  }
+
   const { stateManager } = engine;
 
   stateManager.register(GameStates.MENU, {
@@ -57,14 +69,7 @@ function bootstrap() {
   stateManager.register(GameStates.PLAYING, {
     onEnter(prevState) {
       if (prevState === GameStates.MENU || prevState === GameStates.GAME_OVER) {
-        kart.maxEnergy = arena.level >= 2 ? 75 : 100;
-        kart.reset(renderer.width * 0.16, renderer.height * 0.82, 0);
-        arena.resetSwitches();
-        scoreManager.reset();
-        levelTime = 0;
-        hasLeftStart = false;
-        levelCompleted = false;
-        endReason = "";
+        resetLevel();
       }
     },
     update(dt, { input: inp, stateManager: sm, width, height }) {
@@ -155,7 +160,9 @@ function bootstrap() {
         kart.feedbackTimer = 0.8;
       }
 
-      if (inp.wasPressed("Escape") || inp.wasPressed("KeyP")) {
+      if (inp.wasPressed("KeyR")) {
+        resetLevel();
+      } else if (inp.wasPressed("Escape") || inp.wasPressed("KeyP")) {
         sm.setState(GameStates.PAUSED);
       }
     },
@@ -174,7 +181,11 @@ function bootstrap() {
     update(_dt, { input: inp, stateManager: sm }) {
       if (inp.wasPressed("Escape") || inp.wasPressed("KeyP")) {
         sm.setState(GameStates.PLAYING);
+      } else if (inp.wasPressed("KeyR")) {
+        resetLevel();
+        sm.setState(GameStates.PLAYING);
       } else if (inp.wasPressed("KeyM")) {
+        arena.level = 1;
         sm.setState(GameStates.MENU);
       }
     },
