@@ -8,10 +8,11 @@ import { Track } from "./Track.js";
 export class Arena {
   constructor() {
     this.time = 0;
+    this.level = 1;
     this.track = new Track();
     this.switches = [
-      { id: "bridge", label: "BRIDGE", rx: 0.88, ry: 0.5, active: false },
-      { id: "gate", label: "SHORTCUT", rx: 0.34, ry: 0.53, active: false },
+      { id: "bridge", label: "BRIDGE", rx: 0.88, ry: 0.5, active: false, timer: 0 },
+      { id: "gate", label: "SHORTCUT", rx: 0.34, ry: 0.53, active: false, timer: 0 },
     ];
     this.rechargeStations = [
       { rx: 0.5, ry: 0.82 },
@@ -34,11 +35,25 @@ export class Arena {
         star.x = 1;
       }
     }
+
+    // Level 2: timed environmental switches
+    if (this.level >= 2) {
+      for (const sw of this.switches) {
+        if (sw.active && sw.timer > 0) {
+          sw.timer -= dt;
+          if (sw.timer <= 0) {
+            sw.active = false;
+            sw.timer = 0;
+          }
+        }
+      }
+    }
   }
 
   resetSwitches() {
     for (const sw of this.switches) {
       sw.active = false;
+      sw.timer = 0;
     }
   }
 
@@ -57,6 +72,7 @@ export class Arena {
       const dist = Math.hypot(kart.x - sx, kart.y - sy);
       if (dist < kart.radius + 18) {
         sw.active = true;
+        sw.timer = this.level >= 2 ? 4.5 : 0;
         if (onActivate) {
           onActivate(sw);
         }
@@ -95,16 +111,27 @@ export class Arena {
    * @param {number} h
    */
   getHazards(w, h) {
-    const oscX = Math.sin(this.time * 2.2) * (w * 0.08);
-    const oscY = Math.cos(this.time * 2.5) * (h * 0.06);
+    const speedMult = this.level >= 2 ? 1.45 : 1;
+    const oscX = Math.sin(this.time * 2.2 * speedMult) * (w * 0.08);
+    const oscY = Math.cos(this.time * 2.5 * speedMult) * (h * 0.06);
 
-    return [
+    const hazards = [
       // Static track spikes
       { x: w * 0.34, y: h * 0.86 - 24 - 10, w: 28, h: 10, kind: "spike" },
       { x: w * 0.64, y: h * 0.86 - 24 - 10, w: 28, h: 10, kind: "spike" },
       // Moving plasma drone obstacle
       { x: w * 0.48 + oscX, y: h * 0.46 + oscY, w: 26, h: 26, kind: "moving" },
     ];
+
+    if (this.level >= 2) {
+      const oscX2 = Math.cos(this.time * 2.8) * (w * 0.1);
+      hazards.push(
+        { x: w * 0.28, y: h * 0.14 + 24, w: 26, h: 10, kind: "spike" },
+        { x: w * 0.5 + oscX2, y: h * 0.68, w: 24, h: 24, kind: "moving" }
+      );
+    }
+
+    return hazards;
   }
 
   getFinishZone(w, h) {
