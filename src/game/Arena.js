@@ -1,12 +1,14 @@
 import { Theme } from "./theme.js";
+import { Track } from "./Track.js";
 
 /**
  * Renders the single-screen futuristic Gravity Kart racing arena:
- * floating tracks, gravity rails, boost platforms, hazards, and alternate routes.
+ * connected track segments, gravity rails, hazards, and backdrop.
  */
 export class Arena {
   constructor() {
     this.time = 0;
+    this.track = new Track();
     this.stars = Array.from({ length: 55 }, (_, i) => ({
       x: ((i * 73) % 100) / 100,
       y: ((i * 41) % 100) / 100,
@@ -33,19 +35,7 @@ export class Arena {
    * @param {number} h
    */
   getSurfaces(w, h) {
-    return [
-      // Main lower-mid floating track
-      { x: w * 0.08, y: h * 0.68, w: w * 0.84, h: 34 },
-      // Mid-level floating straight
-      { x: w * 0.22, y: h * 0.44, w: w * 0.56, h: 26 },
-      // Upper sky-bridge alternate route
-      { x: w * 0.26, y: h * 0.21, w: w * 0.48, h: 20 },
-      // Lower under-track bypass
-      { x: w * 0.32, y: h * 0.85, w: w * 0.36, h: 18 },
-      // Side platforms
-      { x: w * 0.1, y: h * 0.34, w: w * 0.1, h: 16 },
-      { x: w * 0.8, y: h * 0.34, w: w * 0.1, h: 16 },
-    ];
+    return this.track.getCollisionSurfaces(w, h);
   }
 
   /**
@@ -55,10 +45,8 @@ export class Arena {
     const { ctx, width: w, height: h } = renderer;
 
     this._drawBackdrop(ctx, w, h);
-    this._drawAlternateRoutes(ctx, w, h);
-    this._drawFloatingTracks(ctx, w, h);
+    this.track.render(ctx, w, h);
     this._drawGravityRails(ctx, w, h);
-    this._drawPlatforms(ctx, w, h);
     this._drawHazards(ctx, w, h);
     this._drawStartFinishGate(ctx, w, h);
   }
