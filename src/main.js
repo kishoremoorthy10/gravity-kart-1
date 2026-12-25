@@ -5,6 +5,7 @@ import { Renderer } from "./engine/Renderer.js";
 import { SoundManager } from "./engine/SoundManager.js";
 import { Arena } from "./game/Arena.js";
 import { Kart } from "./game/Kart.js";
+import { ScoreManager } from "./game/ScoreManager.js";
 import { Theme } from "./game/theme.js";
 
 function bootstrap() {
@@ -19,6 +20,7 @@ function bootstrap() {
   const engine = new GameEngine({ renderer, input });
   const arena = new Arena();
   const kart = new Kart(renderer.width * 0.16, renderer.height * 0.68);
+  const scoreManager = new ScoreManager();
   let levelTime = 0;
   let hasLeftStart = false;
   let levelCompleted = false;
@@ -53,6 +55,7 @@ function bootstrap() {
         kart.maxEnergy = arena.level >= 2 ? 75 : 100;
         kart.reset(renderer.width * 0.16, renderer.height * 0.82, 0);
         arena.resetSwitches();
+        scoreManager.reset();
         levelTime = 0;
         hasLeftStart = false;
         levelCompleted = false;
@@ -61,6 +64,8 @@ function bootstrap() {
     update(dt, { input: inp, stateManager: sm, width, height }) {
       levelTime += dt;
       arena.update(dt);
+      const prevBoost = kart.boostTimer;
+      const prevEnergy = kart.energy;
       kart.update(
         dt,
         inp,
@@ -68,15 +73,23 @@ function bootstrap() {
         arena.getSurfaces(width, height),
         arena.track.getCornerZones(width, height)
       );
-      kart.checkHazards(arena.getHazards(width, height));
+      if (kart.energy < prevEnergy) {
+        scoreManager.onGravitySwitch(kart.boostTimer > prevBoost);
+      }
+      scoreManager.update(dt, Math.hypot(kart.vx, kart.vy));
+
+      if (kart.checkHazards(arena.getHazards(width, height))) {
+        scoreManager.onHazardHit();
+      }
       arena.checkSwitches(kart, width, height, (sw) => {
         sound.playSwitch();
+        scoreManager.onSwitchActivated();
         kart.feedbackText = `${sw.label} ACTIVE!`;
         kart.feedbackTimer = 0.9;
       });
       arena.checkRecharge(kart, width, height, () => sound.playSwitch());
 
-      // Level 1 finish-line check
+      // Level finish-line check
       const fz = arena.getFinishZone(width, height);
       const inFinish =
         kart.x >= fz.x && kart.x <= fz.x + fz.w && kart.y >= fz.y && kart.y <= fz.y + fz.h;
@@ -85,6 +98,7 @@ function bootstrap() {
       }
       if (hasLeftStart && inFinish) {
         levelCompleted = true;
+        scoreManager.onLevelComplete();
         sm.setState(GameStates.GAME_OVER);
       }
 
@@ -137,6 +151,15 @@ function bootstrap() {
       r.ctx.font = "700 11px system-ui, sans-serif";
       r.ctx.fillStyle = barColor;
       r.ctx.fillText(`ENERGY ${Math.round(kart.energy)}%`, barX, barY + 24);
+
+      // Top-right Score & Timer HUD
+      r.ctx.textAlign = "right";
+      r.ctx.fillStyle = Theme.textPrimary;
+      r.ctx.font = "700 14px system-ui, sans-serif";
+      r.ctx.fillText(`SCORE ${scoreManager.displayScore}`, r.width - 20, 26);
+      r.ctx.fillStyle = Theme.textMuted;
+      r.ctx.font = "600 11px system-ui, sans-serif";
+      r.ctx.fillText(`TIME ${scoreManager.elapsedTime.toFixed(1)}s`, r.width - 20, 42);
       r.ctx.restore();
     },
   });
@@ -179,7 +202,9 @@ function bootstrap() {
       r.ctx.fillStyle = "rgba(5, 8, 17, 0.7)";
       r.ctx.fillRect(0, 0, r.width, r.height);
       r.drawCenteredText(
-        levelCompleted ? `LEVEL ${arena.level} COMPLETE! (${levelTime.toFixed(1)}s)` : "GAME OVER",
+        levelCompleted
+          ? `LEVEL ${arena.level} COMPLETE! • SCORE ${scoreManager.displayScore}`
+          : "GAME OVER",
         r.height * 0.44,
         {
           font: "700 36px system-ui, sans-serif",
