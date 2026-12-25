@@ -17,6 +17,9 @@ function bootstrap() {
   const engine = new GameEngine({ renderer, input });
   const arena = new Arena();
   const kart = new Kart(renderer.width * 0.16, renderer.height * 0.68);
+  let levelTime = 0;
+  let hasLeftStart = false;
+  let levelCompleted = false;
 
   const { stateManager } = engine;
 
@@ -45,10 +48,14 @@ function bootstrap() {
   stateManager.register(GameStates.PLAYING, {
     onEnter(prevState) {
       if (prevState === GameStates.MENU || prevState === GameStates.GAME_OVER) {
-        kart.reset(renderer.width * 0.16, renderer.height * 0.68 - 22, 0);
+        kart.reset(renderer.width * 0.16, renderer.height * 0.82, 0);
+        levelTime = 0;
+        hasLeftStart = false;
+        levelCompleted = false;
       }
     },
     update(dt, { input: inp, stateManager: sm, width, height }) {
+      levelTime += dt;
       arena.update(dt);
       kart.update(
         dt,
@@ -58,15 +65,29 @@ function bootstrap() {
         arena.track.getCornerZones(width, height)
       );
       kart.checkHazards(arena.getHazards(width, height));
+
+      // Level 1 finish-line check
+      const fz = arena.getFinishZone(width, height);
+      const inFinish =
+        kart.x >= fz.x && kart.x <= fz.x + fz.w && kart.y >= fz.y && kart.y <= fz.y + fz.h;
+      if (!inFinish && levelTime > 1.5) {
+        hasLeftStart = true;
+      }
+      if (hasLeftStart && inFinish) {
+        levelCompleted = true;
+        sm.setState(GameStates.GAME_OVER);
+      }
+
       if (inp.wasPressed("Escape") || inp.wasPressed("KeyP")) {
         sm.setState(GameStates.PAUSED);
       }
     },
     render(r) {
       arena.render(r);
+      arena.renderTutorialPrompts(r.ctx, r.width, r.height);
       kart.render(r);
       r.drawCenteredText(
-        `WASD / Arrows: Drive • SPACE: Gravity (${kart.gravity.label}) • P / ESC: Pause`,
+        `LEVEL 1 • ${levelTime.toFixed(1)}s • Gravity: ${kart.gravity.label} • P: Pause`,
         26,
         {
           font: "600 13px system-ui, sans-serif",
@@ -109,10 +130,14 @@ function bootstrap() {
       arena.render(r);
       r.ctx.fillStyle = "rgba(5, 8, 17, 0.7)";
       r.ctx.fillRect(0, 0, r.width, r.height);
-      r.drawCenteredText("GAME OVER", r.height * 0.44, {
-        font: "700 36px system-ui, sans-serif",
-        color: Theme.hazardCore,
-      });
+      r.drawCenteredText(
+        levelCompleted ? `LEVEL 1 COMPLETE! (${levelTime.toFixed(1)}s)` : "GAME OVER",
+        r.height * 0.44,
+        {
+          font: "700 36px system-ui, sans-serif",
+          color: levelCompleted ? Theme.boostPad : Theme.hazardCore,
+        }
+      );
       r.drawCenteredText("Press SPACE or ENTER for Menu", r.height * 0.54, {
         font: "500 16px system-ui, sans-serif",
         color: Theme.textMuted,

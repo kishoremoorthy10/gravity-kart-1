@@ -56,6 +56,34 @@ export class Arena {
     ];
   }
 
+  getFinishZone(w, h) {
+    return {
+      x: w * 0.12,
+      y: h * 0.72,
+      w: 44,
+      h: h * 0.14,
+    };
+  }
+
+  renderTutorialPrompts(ctx, w, h) {
+    ctx.save();
+    ctx.font = "600 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+
+    ctx.fillStyle = Theme.textMuted;
+    ctx.fillText("1. W / ↑ Accelerate • A / D Steer", w * 0.34, h * 0.93);
+
+    ctx.fillStyle = Theme.boostPad;
+    ctx.fillText("2. SPACE at Corner → RIGHT Wall", w * 0.82, h * 0.74);
+
+    ctx.fillStyle = Theme.railCore;
+    ctx.fillText("3. SPACE → INVERTED ↑ Ceiling", w * 0.5, h * 0.11);
+
+    ctx.fillStyle = Theme.accentGold;
+    ctx.fillText("4. Reach FINISH!", w * 0.16, h * 0.62);
+    ctx.restore();
+  }
+
   /**
    * @param {import("../engine/Renderer.js").Renderer} renderer
    */
