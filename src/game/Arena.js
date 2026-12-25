@@ -27,6 +27,28 @@ export class Arena {
   }
 
   /**
+   * Returns solid track and platform rectangles in canvas pixel coordinates
+   * for kart attachment and collision.
+   * @param {number} w
+   * @param {number} h
+   */
+  getSurfaces(w, h) {
+    return [
+      // Main lower-mid floating track
+      { x: w * 0.08, y: h * 0.68, w: w * 0.84, h: 34 },
+      // Mid-level floating straight
+      { x: w * 0.22, y: h * 0.44, w: w * 0.56, h: 26 },
+      // Upper sky-bridge alternate route
+      { x: w * 0.26, y: h * 0.21, w: w * 0.48, h: 20 },
+      // Lower under-track bypass
+      { x: w * 0.32, y: h * 0.85, w: w * 0.36, h: 18 },
+      // Side platforms
+      { x: w * 0.1, y: h * 0.34, w: w * 0.1, h: 16 },
+      { x: w * 0.8, y: h * 0.34, w: w * 0.1, h: 16 },
+    ];
+  }
+
+  /**
    * @param {import("../engine/Renderer.js").Renderer} renderer
    */
   render(renderer) {

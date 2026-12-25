@@ -45,12 +45,12 @@ function bootstrap() {
   stateManager.register(GameStates.PLAYING, {
     onEnter(prevState) {
       if (prevState === GameStates.MENU || prevState === GameStates.GAME_OVER) {
-        kart.reset(renderer.width * 0.16, renderer.height * 0.68, 0);
+        kart.reset(renderer.width * 0.16, renderer.height * 0.68 - 22, 0);
       }
     },
     update(dt, { input: inp, stateManager: sm, width, height }) {
       arena.update(dt);
-      kart.update(dt, inp, { width, height });
+      kart.update(dt, inp, { width, height }, arena.getSurfaces(width, height));
       if (inp.wasPressed("Escape") || inp.wasPressed("KeyP")) {
         sm.setState(GameStates.PAUSED);
       }
@@ -59,11 +59,11 @@ function bootstrap() {
       arena.render(r);
       kart.render(r);
       r.drawCenteredText(
-        `WASD / Arrows: Drive • SPACE: Gravity (${kart.gravityDir === 1 ? "NORMAL" : "INVERTED"}) • P / ESC: Pause`,
+        `WASD / Arrows: Drive • SPACE: Gravity (${kart.gravity.label}) • P / ESC: Pause`,
         26,
         {
           font: "600 13px system-ui, sans-serif",
-          color: kart.gravityDir === 1 ? Theme.textMuted : Theme.railCore,
+          color: kart.gravity.color,
         }
       );
     },

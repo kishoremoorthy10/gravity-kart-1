@@ -1,20 +1,28 @@
 import { Theme } from "./theme.js";
 
+export const GravityOrientations = Object.freeze([
+  { id: "DOWN", label: "NORMAL ↓", gx: 0, gy: 1, color: Theme.trackEdge },
+  { id: "RIGHT", label: "RIGHT →", gx: 1, gy: 0, color: Theme.boostPad },
+  { id: "UP", label: "INVERTED ↑", gx: 0, gy: -1, color: Theme.railCore },
+  { id: "LEFT", label: "LEFT ←", gx: -1, gy: 0, color: Theme.accentGold },
+]);
+
 /**
- * Player-controlled Gravity Kart with arcade physics, smooth steering,
- * direction tracking, boundary collisions, and procedural neon graphics.
+ * Player-controlled Gravity Kart with 4-way gravity switching,
+ * track surface attachment, smooth steering, and procedural neon graphics.
  */
 export class Kart {
   constructor(x = 180, y = 400) {
-    this.reset(x, y);
-
     this.radius = 16;
     this.maxSpeed = 380;
     this.reverseMaxSpeed = 140;
     this.acceleration = 520;
     this.brakeForce = 640;
     this.friction = 2.4;
-    this.turnSpeed = 3.6; // radians per second
+    this.turnSpeed = 3.6;
+    this.gravityStrength = 480;
+
+    this.reset(x, y);
   }
 
   reset(x, y, angle = 0) {
@@ -24,29 +32,42 @@ export class Kart {
     this.vy = 0;
     this.angle = angle;
     this.throttle = 0;
-    this.gravityDir = 1; // 1 = normal, -1 = inverted
+    this.gravityIndex = 0;
+    this.isGrounded = false;
+    this.transitionTimer = 0;
   }
 
-  toggleGravity() {
-    this.gravityDir *= -1;
+  get gravity() {
+    return GravityOrientations[this.gravityIndex];
+  }
+
+  cycleGravity() {
+    this.gravityIndex = (this.gravityIndex + 1) % GravityOrientations.length;
+    this.isGrounded = false;
+    this.transitionTimer = 0.35;
   }
 
   /**
    * @param {number} dt
    * @param {import("../engine/InputManager.js").InputManager} input
    * @param {{ width: number, height: number }} bounds
+   * @param {Array<{ x: number, y: number, w: number, h: number }>} [surfaces]
    */
-  update(dt, input, bounds) {
+  update(dt, input, bounds, surfaces = []) {
     const up = input.isDown("ArrowUp") || input.isDown("KeyW");
     const down = input.isDown("ArrowDown") || input.isDown("KeyS");
     const left = input.isDown("ArrowLeft") || input.isDown("KeyA");
     const right = input.isDown("ArrowRight") || input.isDown("KeyD");
 
     if (input.wasPressed("Space")) {
-      this.toggleGravity();
+      this.cycleGravity();
     }
 
-    // Steering: responsive at all speeds, slightly tighter when moving
+    if (this.transitionTimer > 0) {
+      this.transitionTimer = Math.max(0, this.transitionTimer - dt);
+    }
+
+    // Steering
     const speed = Math.hypot(this.vx, this.vy);
     const steerFactor = 0.55 + 0.45 * Math.min(speed / this.maxSpeed, 1);
     if (left) {
@@ -71,6 +92,11 @@ export class Kart {
       this.throttle = -0.5;
     }
 
+    // Apply active gravity force
+    const g = this.gravity;
+    this.vx += g.gx * this.gravityStrength * dt;
+    this.vy += g.gy * this.gravityStrength * dt;
+
     // Natural drag / friction
     const drag = Math.max(0, 1 - this.friction * dt);
     this.vx *= drag;
@@ -89,8 +115,44 @@ export class Kart {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    // Single-screen boundary collision
+    // Attach to valid track surfaces & constrain to screen bounds
+    this.isGrounded = false;
+    this._resolveSurfaces(surfaces);
     this._constrainToBounds(bounds.width, bounds.height);
+  }
+
+  _resolveSurfaces(surfaces) {
+    const r = this.radius;
+    for (const s of surfaces) {
+      const closestX = Math.max(s.x, Math.min(this.x, s.x + s.w));
+      const closestY = Math.max(s.y, Math.min(this.y, s.y + s.h));
+      const dx = this.x - closestX;
+      const dy = this.y - closestY;
+      const distSq = dx * dx + dy * dy;
+
+      if (distSq < r * r) {
+        const dist = Math.sqrt(distSq) || 0.001;
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const overlap = r - dist;
+
+        this.x += nx * overlap;
+        this.y += ny * overlap;
+
+        // Dampen velocity into the surface
+        const vn = this.vx * nx + this.vy * ny;
+        if (vn < 0) {
+          this.vx -= vn * nx;
+          this.vy -= vn * ny;
+        }
+
+        // Mark grounded if surface opposes current gravity
+        const g = this.gravity;
+        if (nx * g.gx + ny * g.gy < -0.5) {
+          this.isGrounded = true;
+        }
+      }
+    }
   }
 
   _constrainToBounds(width, height) {
@@ -119,7 +181,34 @@ export class Kart {
    */
   render(renderer) {
     const { ctx } = renderer;
+    const g = this.gravity;
     const speedRatio = Math.min(Math.hypot(this.vx, this.vy) / this.maxSpeed, 1);
+
+    // Gravity transition pulse ring
+    if (this.transitionTimer > 0) {
+      const t = 1 - this.transitionTimer / 0.35;
+      ctx.save();
+      ctx.strokeStyle = g.color;
+      ctx.globalAlpha = 1 - t;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + t * 26, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Directional gravity indicator arrow
+    ctx.save();
+    ctx.strokeStyle = g.color;
+    ctx.globalAlpha = 0.75;
+    ctx.lineWidth = 2;
+    const ax = this.x + g.gx * (this.radius + 10);
+    const ay = this.y + g.gy * (this.radius + 10);
+    ctx.beginPath();
+    ctx.moveTo(this.x + g.gx * (this.radius + 3), this.y + g.gy * (this.radius + 3));
+    ctx.lineTo(ax, ay);
+    ctx.stroke();
+    ctx.restore();
 
     ctx.save();
     ctx.translate(this.x, this.y);
@@ -140,10 +229,10 @@ export class Kart {
     }
 
     // Main chassis
-    ctx.shadowColor = this.gravityDir === 1 ? Theme.trackGlow : Theme.railGlow;
+    ctx.shadowColor = g.color;
     ctx.shadowBlur = 14;
     ctx.fillStyle = "#0f172a";
-    ctx.strokeStyle = this.gravityDir === 1 ? Theme.trackEdge : Theme.railCore;
+    ctx.strokeStyle = g.color;
     ctx.lineWidth = 2.2;
 
     ctx.beginPath();
