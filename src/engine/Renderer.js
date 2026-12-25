@@ -11,6 +11,8 @@ export class Renderer {
     this.width = 0;
     this.height = 0;
     this.dpr = 1;
+    this.shakeTimer = 0;
+    this.shakeIntensity = 0;
 
     this._onResize = this.resize.bind(this);
     window.addEventListener("resize", this._onResize);
@@ -32,7 +34,19 @@ export class Renderer {
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
   }
 
+  triggerShake(intensity = 6, duration = 0.2) {
+    this.shakeIntensity = intensity;
+    this.shakeTimer = duration;
+  }
+
   clear(color = "#070b14") {
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    if (this.shakeTimer > 0) {
+      this.shakeTimer = Math.max(0, this.shakeTimer - 1 / 60);
+      const dx = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+      const dy = (Math.random() - 0.5) * 2 * this.shakeIntensity;
+      this.ctx.translate(dx, dy);
+    }
     this.ctx.fillStyle = color;
     this.ctx.fillRect(0, 0, this.width, this.height);
   }

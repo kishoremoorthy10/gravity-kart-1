@@ -6,6 +6,7 @@ import { SoundManager } from "./engine/SoundManager.js";
 import { Arena } from "./game/Arena.js";
 import { HUD } from "./game/HUD.js";
 import { Kart } from "./game/Kart.js";
+import { ParticleSystem } from "./game/ParticleSystem.js";
 import { ScoreManager } from "./game/ScoreManager.js";
 import { Theme } from "./game/theme.js";
 
@@ -23,6 +24,7 @@ function bootstrap() {
   const kart = new Kart(renderer.width * 0.16, renderer.height * 0.68);
   const scoreManager = new ScoreManager();
   const hud = new HUD();
+  const particles = new ParticleSystem();
   let levelTime = 0;
   let hasLeftStart = false;
   let levelCompleted = false;
@@ -77,19 +79,38 @@ function bootstrap() {
       );
       if (kart.energy < prevEnergy) {
         scoreManager.onGravitySwitch(kart.boostTimer > prevBoost);
+        sound.playGravitySwitch();
+        particles.emit(kart.x, kart.y, kart.gravity.color, 12, 140);
+      }
+      if (kart.throttle > 0 && Math.random() < 0.45) {
+        particles.emit(
+          kart.x - Math.cos(kart.angle) * 14,
+          kart.y - Math.sin(kart.angle) * 14,
+          kart.gravity.color,
+          1,
+          50
+        );
       }
       scoreManager.update(dt, Math.hypot(kart.vx, kart.vy));
+      particles.update(dt);
 
       if (kart.checkHazards(arena.getHazards(width, height))) {
         scoreManager.onHazardHit();
+        sound.playHazard();
+        renderer.triggerShake(7, 0.22);
+        particles.emit(kart.x, kart.y, Theme.hazardCore, 16, 170);
       }
       arena.checkSwitches(kart, width, height, (sw) => {
         sound.playSwitch();
         scoreManager.onSwitchActivated();
+        particles.emit(kart.x, kart.y, Theme.boostPad, 14, 130);
         kart.feedbackText = `${sw.label} ACTIVE!`;
         kart.feedbackTimer = 0.9;
       });
-      arena.checkRecharge(kart, width, height, () => sound.playSwitch());
+      arena.checkRecharge(kart, width, height, () => {
+        sound.playSwitch();
+        particles.emit(kart.x, kart.y, Theme.trackEdge, 10, 100);
+      });
 
       // Level finish-line check
       const fz = arena.getFinishZone(width, height);
@@ -101,7 +122,15 @@ function bootstrap() {
       if (hasLeftStart && inFinish) {
         levelCompleted = true;
         scoreManager.onLevelComplete();
+        sound.playVictory();
+        particles.emit(kart.x, kart.y, Theme.accentGold, 24, 180);
         sm.setState(GameStates.GAME_OVER);
+      }
+
+      if (inp.wasPressed("KeyM")) {
+        const isMuted = sound.toggleMute();
+        kart.feedbackText = isMuted ? "AUDIO MUTED" : "AUDIO ON";
+        kart.feedbackTimer = 0.8;
       }
 
       if (inp.wasPressed("Escape") || inp.wasPressed("KeyP")) {
@@ -113,6 +142,7 @@ function bootstrap() {
       if (arena.level === 1) {
         arena.renderTutorialPrompts(r.ctx, r.width, r.height);
       }
+      particles.render(r.ctx);
       kart.render(r);
       hud.render(r, { kart, arena, scoreManager });
     },
