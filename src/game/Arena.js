@@ -1,0 +1,212 @@
+import { Theme } from "./theme.js";
+
+/**
+ * Renders the single-screen futuristic Gravity Kart racing arena:
+ * floating tracks, gravity rails, boost platforms, hazards, and alternate routes.
+ */
+export class Arena {
+  constructor() {
+    this.time = 0;
+    this.stars = Array.from({ length: 55 }, (_, i) => ({
+      x: ((i * 73) % 100) / 100,
+      y: ((i * 41) % 100) / 100,
+      size: (i % 3) * 0.7 + 0.8,
+      speed: 0.008 + (i % 5) * 0.004,
+      alpha: 0.25 + (i % 4) * 0.15,
+    }));
+  }
+
+  update(dt) {
+    this.time += dt;
+    for (const star of this.stars) {
+      star.x -= star.speed * dt;
+      if (star.x < 0) {
+        star.x = 1;
+      }
+    }
+  }
+
+  /**
+   * @param {import("../engine/Renderer.js").Renderer} renderer
+   */
+  render(renderer) {
+    const { ctx, width: w, height: h } = renderer;
+
+    this._drawBackdrop(ctx, w, h);
+    this._drawAlternateRoutes(ctx, w, h);
+    this._drawFloatingTracks(ctx, w, h);
+    this._drawGravityRails(ctx, w, h);
+    this._drawPlatforms(ctx, w, h);
+    this._drawHazards(ctx, w, h);
+    this._drawStartFinishGate(ctx, w, h);
+  }
+
+  _drawBackdrop(ctx, w, h) {
+    const grad = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+    grad.addColorStop(0, Theme.bgRadialInner);
+    grad.addColorStop(1, Theme.bgDeep);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle cyber grid
+    ctx.strokeStyle = Theme.bgGrid;
+    ctx.lineWidth = 1;
+    const step = 48;
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+    }
+    for (let y = 0; y <= h; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+    ctx.stroke();
+
+    // Starfield
+    for (const star of this.stars) {
+      ctx.fillStyle = `rgba(226, 232, 240, ${star.alpha})`;
+      ctx.beginPath();
+      ctx.arc(star.x * w, star.y * h, star.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  _drawFloatingTracks(ctx, w, h) {
+    // Main lower-mid floating track
+    this._drawTrackSegment(ctx, w * 0.08, h * 0.68, w * 0.84, 34, Theme.trackFill, Theme.trackEdge, Theme.trackGlow);
+    // Mid-level floating straight
+    this._drawTrackSegment(ctx, w * 0.22, h * 0.44, w * 0.56, 26, Theme.trackFill, Theme.trackEdge, Theme.trackGlow);
+  }
+
+  _drawAlternateRoutes(ctx, w, h) {
+    // Upper sky-bridge alternate route
+    this._drawTrackSegment(ctx, w * 0.26, h * 0.21, w * 0.48, 20, Theme.altRouteFill, Theme.altRouteEdge, "rgba(129, 140, 248, 0.35)");
+    // Lower under-track bypass
+    this._drawTrackSegment(ctx, w * 0.32, h * 0.85, w * 0.36, 18, Theme.altRouteFill, Theme.altRouteEdge, "rgba(129, 140, 248, 0.35)");
+  }
+
+  _drawTrackSegment(ctx, x, y, width, height, fill, edge, glow) {
+    ctx.save();
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 2.5;
+
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Center lane dashes
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = Theme.trackLane;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([14, 12]);
+    ctx.beginPath();
+    ctx.moveTo(x + 14, y + height / 2);
+    ctx.lineTo(x + width - 14, y + height / 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawGravityRails(ctx, w, h) {
+    const rails = [
+      [w * 0.14, h * 0.68, w * 0.24, h * 0.45],
+      [w * 0.76, h * 0.45, w * 0.86, h * 0.68],
+      [w * 0.28, h * 0.44, w * 0.32, h * 0.23],
+      [w * 0.68, h * 0.23, w * 0.72, h * 0.44],
+    ];
+
+    ctx.save();
+    ctx.strokeStyle = Theme.railCore;
+    ctx.shadowColor = Theme.railGlow;
+    ctx.shadowBlur = 12;
+    ctx.lineWidth = 3;
+
+    for (const [x1, y1, x2, y2] of rails) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Animated pulse node along the rail
+      const t = (this.time * 0.65) % 1;
+      const px = x1 + (x2 - x1) * t;
+      const py = y1 + (y2 - y1) * t;
+      ctx.fillStyle = "#fdf4ff";
+      ctx.beginPath();
+      ctx.arc(px, py, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawPlatforms(ctx, w, h) {
+    const platforms = [
+      { x: w * 0.1, y: h * 0.34, w: w * 0.1, h: 16, boost: false },
+      { x: w * 0.8, y: h * 0.34, w: w * 0.1, h: 16, boost: false },
+      { x: w * 0.45, y: h * 0.66, w: w * 0.1, h: 10, boost: true },
+      { x: w * 0.46, y: h * 0.19, w: w * 0.08, h: 8, boost: true },
+    ];
+
+    ctx.save();
+    for (const p of platforms) {
+      ctx.fillStyle = p.boost ? Theme.boostPad : Theme.platformFill;
+      ctx.strokeStyle = p.boost ? Theme.boostPad : Theme.platformEdge;
+      ctx.shadowColor = p.boost ? "rgba(52, 211, 153, 0.5)" : "rgba(45, 212, 191, 0.35)";
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2;
+
+      ctx.beginPath();
+      ctx.roundRect(p.x, p.y, p.w, p.h, 5);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  _drawHazards(ctx, w, h) {
+    const pulse = 0.65 + 0.35 * Math.sin(this.time * 6);
+    const hazards = [
+      { x: w * 0.34, y: h * 0.65, w: 28, h: 10 },
+      { x: w * 0.64, y: h * 0.65, w: 28, h: 10 },
+      { x: w * 0.48, y: h * 0.41, w: 32, h: 10 },
+    ];
+
+    ctx.save();
+    ctx.shadowColor = Theme.hazardGlow;
+    ctx.shadowBlur = 12 * pulse;
+    for (const hz of hazards) {
+      ctx.fillStyle = Theme.hazardCore;
+      ctx.strokeStyle = Theme.hazardWarn;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(hz.x, hz.y, hz.w, hz.h, 4);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  _drawStartFinishGate(ctx, w, h) {
+    const gx = w * 0.16;
+    const gy = h * 0.68;
+    ctx.save();
+    ctx.strokeStyle = Theme.accentGold;
+    ctx.shadowColor = "rgba(250, 204, 21, 0.5)";
+    ctx.shadowBlur = 10;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy - 44);
+    ctx.lineTo(gx, gy);
+    ctx.stroke();
+
+    ctx.fillStyle = Theme.accentGold;
+    ctx.font = "700 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("START", gx, gy - 50);
+    ctx.restore();
+  }
+}
