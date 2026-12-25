@@ -36,6 +36,7 @@ export class Kart {
     this.isGrounded = false;
     this.transitionTimer = 0;
     this.boostTimer = 0;
+    this.stunTimer = 0;
     this.feedbackText = "";
     this.feedbackTimer = 0;
   }
@@ -91,33 +92,40 @@ export class Kart {
     if (this.boostTimer > 0) {
       this.boostTimer = Math.max(0, this.boostTimer - dt);
     }
+    if (this.stunTimer > 0) {
+      this.stunTimer = Math.max(0, this.stunTimer - dt);
+    }
     if (this.feedbackTimer > 0) {
       this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
     }
 
-    // Steering
+    // Steering (disabled while stunned)
     const speed = Math.hypot(this.vx, this.vy);
     const steerFactor = 0.55 + 0.45 * Math.min(speed / this.maxSpeed, 1);
-    if (left) {
-      this.angle -= this.turnSpeed * steerFactor * dt;
-    }
-    if (right) {
-      this.angle += this.turnSpeed * steerFactor * dt;
+    if (this.stunTimer <= 0) {
+      if (left) {
+        this.angle -= this.turnSpeed * steerFactor * dt;
+      }
+      if (right) {
+        this.angle += this.turnSpeed * steerFactor * dt;
+      }
     }
 
     const dirX = Math.cos(this.angle);
     const dirY = Math.sin(this.angle);
 
-    // Acceleration & braking
+    // Acceleration & braking (disabled while stunned)
     this.throttle = 0;
-    if (up) {
-      this.vx += dirX * this.acceleration * dt;
-      this.vy += dirY * this.acceleration * dt;
-      this.throttle = 1;
-    } else if (down) {
-      this.vx -= dirX * this.brakeForce * dt;
-      this.vy -= dirY * this.brakeForce * dt;
-      this.throttle = -0.5;
+    if (this.stunTimer <= 0) {
+      if (up) {
+        this.vx += dirX * this.acceleration * dt;
+        this.vy += dirY * this.acceleration * dt;
+        this.throttle = 1;
+      } else if (down) {
+        this.vx -= dirX * this.brakeForce * dt;
+        this.vy -= dirY * this.brakeForce * dt;
+        this.throttle = -0.5;
+      }
     }
 
     // Apply active gravity force
@@ -150,6 +158,36 @@ export class Kart {
       this._resolveSurfaces(surfaces);
       this._constrainToBounds(bounds.width, bounds.height);
     }
+  }
+
+  /**
+   * Rotation-invariant circle-vs-AABB hazard collision check.
+   * Applies speed reduction, temporary stun, and knockback on impact.
+   * @param {Array<{ x: number, y: number, w: number, h: number, kind?: string }>} hazards
+   */
+  checkHazards(hazards) {
+    if (this.stunTimer > 0) {
+      return false;
+    }
+
+    const r = this.radius - 2;
+    for (const hz of hazards) {
+      const closestX = Math.max(hz.x, Math.min(this.x, hz.x + hz.w));
+      const closestY = Math.max(hz.y, Math.min(this.y, hz.y + hz.h));
+      const dx = this.x - closestX;
+      const dy = this.y - closestY;
+
+      if (dx * dx + dy * dy < r * r) {
+        this.stunTimer = 0.6;
+        this.boostTimer = 0;
+        this.vx *= -0.35;
+        this.vy *= -0.35;
+        this.feedbackText = "HAZARD HIT!";
+        this.feedbackTimer = 0.8;
+        return true;
+      }
+    }
+    return false;
   }
 
   _resolveSurfaces(surfaces) {

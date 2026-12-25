@@ -39,6 +39,24 @@ export class Arena {
   }
 
   /**
+   * Returns static spikes/barriers and moving obstacles in canvas coordinates.
+   * @param {number} w
+   * @param {number} h
+   */
+  getHazards(w, h) {
+    const oscX = Math.sin(this.time * 2.2) * (w * 0.08);
+    const oscY = Math.cos(this.time * 2.5) * (h * 0.06);
+
+    return [
+      // Static track spikes
+      { x: w * 0.34, y: h * 0.86 - 24 - 10, w: 28, h: 10, kind: "spike" },
+      { x: w * 0.64, y: h * 0.86 - 24 - 10, w: 28, h: 10, kind: "spike" },
+      // Moving plasma drone obstacle
+      { x: w * 0.48 + oscX, y: h * 0.46 + oscY, w: 26, h: 26, kind: "moving" },
+    ];
+  }
+
+  /**
    * @param {import("../engine/Renderer.js").Renderer} renderer
    */
   render(renderer) {
@@ -179,21 +197,17 @@ export class Arena {
 
   _drawHazards(ctx, w, h) {
     const pulse = 0.65 + 0.35 * Math.sin(this.time * 6);
-    const hazards = [
-      { x: w * 0.34, y: h * 0.65, w: 28, h: 10 },
-      { x: w * 0.64, y: h * 0.65, w: 28, h: 10 },
-      { x: w * 0.48, y: h * 0.41, w: 32, h: 10 },
-    ];
+    const hazards = this.getHazards(w, h);
 
     ctx.save();
     ctx.shadowColor = Theme.hazardGlow;
     ctx.shadowBlur = 12 * pulse;
     for (const hz of hazards) {
-      ctx.fillStyle = Theme.hazardCore;
+      ctx.fillStyle = hz.kind === "moving" ? Theme.hazardWarn : Theme.hazardCore;
       ctx.strokeStyle = Theme.hazardWarn;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.roundRect(hz.x, hz.y, hz.w, hz.h, 4);
+      ctx.roundRect(hz.x, hz.y, hz.w, hz.h, hz.kind === "moving" ? 6 : 3);
       ctx.fill();
       ctx.stroke();
     }

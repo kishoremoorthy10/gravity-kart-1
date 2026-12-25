@@ -57,6 +57,7 @@ function bootstrap() {
         arena.getSurfaces(width, height),
         arena.track.getCornerZones(width, height)
       );
+      kart.checkHazards(arena.getHazards(width, height));
       if (inp.wasPressed("Escape") || inp.wasPressed("KeyP")) {
         sm.setState(GameStates.PAUSED);
       }
