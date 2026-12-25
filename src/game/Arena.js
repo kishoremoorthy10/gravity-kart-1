@@ -9,6 +9,10 @@ export class Arena {
   constructor() {
     this.time = 0;
     this.track = new Track();
+    this.switches = [
+      { id: "bridge", label: "BRIDGE", rx: 0.88, ry: 0.5, active: false },
+      { id: "gate", label: "SHORTCUT", rx: 0.34, ry: 0.53, active: false },
+    ];
     this.stars = Array.from({ length: 55 }, (_, i) => ({
       x: ((i * 73) % 100) / 100,
       y: ((i * 41) % 100) / 100,
@@ -28,6 +32,34 @@ export class Arena {
     }
   }
 
+  resetSwitches() {
+    for (const sw of this.switches) {
+      sw.active = false;
+    }
+  }
+
+  /**
+   * Checks if the kart triggers any inactive environmental switch.
+   * @param {import("./Kart.js").Kart} kart
+   * @param {number} w
+   * @param {number} h
+   * @param {Function} [onActivate]
+   */
+  checkSwitches(kart, w, h, onActivate) {
+    for (const sw of this.switches) {
+      if (sw.active) continue;
+      const sx = sw.rx * w;
+      const sy = sw.ry * h;
+      const dist = Math.hypot(kart.x - sx, kart.y - sy);
+      if (dist < kart.radius + 18) {
+        sw.active = true;
+        if (onActivate) {
+          onActivate(sw);
+        }
+      }
+    }
+  }
+
   /**
    * Returns solid track and platform rectangles in canvas pixel coordinates
    * for kart attachment and collision.
@@ -35,7 +67,13 @@ export class Arena {
    * @param {number} h
    */
   getSurfaces(w, h) {
-    return this.track.getCollisionSurfaces(w, h);
+    const surfaces = [...this.track.getCollisionSurfaces(w, h)];
+    const bridgeSw = this.switches.find((s) => s.id === "bridge");
+    if (bridgeSw?.active) {
+      // Temporary track extension bridging the top ceiling gap
+      surfaces.push({ x: w * 0.45, y: h * 0.14, w: w * 0.1, h: 24 });
+    }
+    return surfaces;
   }
 
   /**
@@ -92,9 +130,53 @@ export class Arena {
 
     this._drawBackdrop(ctx, w, h);
     this.track.render(ctx, w, h);
+    this._drawDynamicBridges(ctx, w, h);
+    this._drawSwitches(ctx, w, h);
     this._drawGravityRails(ctx, w, h);
     this._drawHazards(ctx, w, h);
     this._drawStartFinishGate(ctx, w, h);
+  }
+
+  _drawDynamicBridges(ctx, w, h) {
+    const bridgeSw = this.switches.find((s) => s.id === "bridge");
+    if (!bridgeSw?.active) return;
+
+    ctx.save();
+    ctx.fillStyle = Theme.platformFill;
+    ctx.strokeStyle = Theme.boostPad;
+    ctx.shadowColor = "rgba(52, 211, 153, 0.55)";
+    ctx.shadowBlur = 12;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(w * 0.45, h * 0.14, w * 0.1, 24, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawSwitches(ctx, w, h) {
+    ctx.save();
+    for (const sw of this.switches) {
+      const sx = sw.rx * w;
+      const sy = sw.ry * h;
+      const color = sw.active ? Theme.boostPad : Theme.accentGold;
+      ctx.fillStyle = sw.active ? "rgba(52, 211, 153, 0.25)" : "rgba(250, 204, 21, 0.2)";
+      ctx.strokeStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = color;
+      ctx.font = "700 9px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(sw.active ? "ON" : sw.label, sx, sy + 24);
+    }
+    ctx.restore();
   }
 
   _drawBackdrop(ctx, w, h) {

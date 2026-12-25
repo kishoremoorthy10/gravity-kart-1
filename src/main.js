@@ -2,6 +2,7 @@ import { GameEngine } from "./engine/GameEngine.js";
 import { GameStates } from "./engine/GameState.js";
 import { InputManager } from "./engine/InputManager.js";
 import { Renderer } from "./engine/Renderer.js";
+import { SoundManager } from "./engine/SoundManager.js";
 import { Arena } from "./game/Arena.js";
 import { Kart } from "./game/Kart.js";
 import { Theme } from "./game/theme.js";
@@ -14,6 +15,7 @@ function bootstrap() {
 
   const renderer = new Renderer(canvas);
   const input = new InputManager();
+  const sound = new SoundManager();
   const engine = new GameEngine({ renderer, input });
   const arena = new Arena();
   const kart = new Kart(renderer.width * 0.16, renderer.height * 0.68);
@@ -49,6 +51,7 @@ function bootstrap() {
     onEnter(prevState) {
       if (prevState === GameStates.MENU || prevState === GameStates.GAME_OVER) {
         kart.reset(renderer.width * 0.16, renderer.height * 0.82, 0);
+        arena.resetSwitches();
         levelTime = 0;
         hasLeftStart = false;
         levelCompleted = false;
@@ -65,6 +68,11 @@ function bootstrap() {
         arena.track.getCornerZones(width, height)
       );
       kart.checkHazards(arena.getHazards(width, height));
+      arena.checkSwitches(kart, width, height, (sw) => {
+        sound.playSwitch();
+        kart.feedbackText = `${sw.label} ACTIVE!`;
+        kart.feedbackTimer = 0.9;
+      });
 
       // Level 1 finish-line check
       const fz = arena.getFinishZone(width, height);
