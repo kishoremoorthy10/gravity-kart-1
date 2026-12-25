@@ -80,6 +80,9 @@ export class Track {
     // Draw curved corner connectors first
     this._drawCorners(ctx, padX, padY, w, h, t);
 
+    // Draw route indicators (Safe outer route vs. Gravity shortcut)
+    this._drawRouteIndicators(ctx, w, h);
+
     // Draw all straight, wall, ceiling, and platform segments
     for (const seg of this.getSegments(w, h)) {
       const isWall = seg.kind === "wall";
@@ -139,6 +142,21 @@ export class Track {
       ctx.arc(c.cx, c.cy, r - t / 2, c.start, c.end);
       ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  _drawRouteIndicators(ctx, w, h) {
+    ctx.save();
+    ctx.font = "700 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+
+    // Shorter gravity-dependent shortcut indicator
+    ctx.fillStyle = Theme.platformEdge;
+    ctx.fillText("SHORTCUT • GRAVITY SWITCH →", w * 0.5, h * 0.33);
+
+    // Safer longer outer route indicator
+    ctx.fillStyle = Theme.trackEdge;
+    ctx.fillText("SAFE ROUTE ↓", w * 0.5, h * 0.83);
     ctx.restore();
   }
 }
