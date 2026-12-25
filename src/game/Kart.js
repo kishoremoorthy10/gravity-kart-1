@@ -111,14 +111,16 @@ export class Kart {
       this.vy *= scale;
     }
 
-    // Integrate position
-    this.x += this.vx * dt;
-    this.y += this.vy * dt;
-
-    // Attach to valid track surfaces & constrain to screen bounds
+    // Integrate position with sub-steps to prevent tunneling through thin track segments
+    const subSteps = 4;
+    const subDt = dt / subSteps;
     this.isGrounded = false;
-    this._resolveSurfaces(surfaces);
-    this._constrainToBounds(bounds.width, bounds.height);
+    for (let i = 0; i < subSteps; i++) {
+      this.x += this.vx * subDt;
+      this.y += this.vy * subDt;
+      this._resolveSurfaces(surfaces);
+      this._constrainToBounds(bounds.width, bounds.height);
+    }
   }
 
   _resolveSurfaces(surfaces) {
@@ -139,7 +141,7 @@ export class Kart {
         this.x += nx * overlap;
         this.y += ny * overlap;
 
-        // Dampen velocity into the surface
+        // Preserve tangential velocity along the surface; zero out inward normal velocity
         const vn = this.vx * nx + this.vy * ny;
         if (vn < 0) {
           this.vx -= vn * nx;
