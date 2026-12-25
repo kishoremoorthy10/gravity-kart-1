@@ -3,6 +3,7 @@ import { GameStates } from "./engine/GameState.js";
 import { InputManager } from "./engine/InputManager.js";
 import { Renderer } from "./engine/Renderer.js";
 import { Arena } from "./game/Arena.js";
+import { Kart } from "./game/Kart.js";
 import { Theme } from "./game/theme.js";
 
 function bootstrap() {
@@ -15,6 +16,7 @@ function bootstrap() {
   const input = new InputManager();
   const engine = new GameEngine({ renderer, input });
   const arena = new Arena();
+  const kart = new Kart(renderer.width * 0.16, renderer.height * 0.68);
 
   const { stateManager } = engine;
 
@@ -41,15 +43,22 @@ function bootstrap() {
   });
 
   stateManager.register(GameStates.PLAYING, {
-    update(dt, { input: inp, stateManager: sm }) {
+    onEnter(prevState) {
+      if (prevState === GameStates.MENU || prevState === GameStates.GAME_OVER) {
+        kart.reset(renderer.width * 0.16, renderer.height * 0.68, 0);
+      }
+    },
+    update(dt, { input: inp, stateManager: sm, width, height }) {
       arena.update(dt);
+      kart.update(dt, inp, { width, height });
       if (inp.wasPressed("Escape") || inp.wasPressed("KeyP")) {
         sm.setState(GameStates.PAUSED);
       }
     },
     render(r) {
       arena.render(r);
-      r.drawCenteredText("ARENA READY • P / ESC to Pause", 26, {
+      kart.render(r);
+      r.drawCenteredText("WASD / Arrows to Drive • P / ESC to Pause", 26, {
         font: "600 13px system-ui, sans-serif",
         color: Theme.textMuted,
       });
