@@ -58,10 +58,14 @@ function bootstrap() {
     render(r) {
       arena.render(r);
       kart.render(r);
-      r.drawCenteredText("WASD / Arrows to Drive • P / ESC to Pause", 26, {
-        font: "600 13px system-ui, sans-serif",
-        color: Theme.textMuted,
-      });
+      r.drawCenteredText(
+        `WASD / Arrows: Drive • SPACE: Gravity (${kart.gravityDir === 1 ? "NORMAL" : "INVERTED"}) • P / ESC: Pause`,
+        26,
+        {
+          font: "600 13px system-ui, sans-serif",
+          color: kart.gravityDir === 1 ? Theme.textMuted : Theme.railCore,
+        }
+      );
     },
   });
 

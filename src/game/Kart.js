@@ -24,6 +24,11 @@ export class Kart {
     this.vy = 0;
     this.angle = angle;
     this.throttle = 0;
+    this.gravityDir = 1; // 1 = normal, -1 = inverted
+  }
+
+  toggleGravity() {
+    this.gravityDir *= -1;
   }
 
   /**
@@ -36,6 +41,10 @@ export class Kart {
     const down = input.isDown("ArrowDown") || input.isDown("KeyS");
     const left = input.isDown("ArrowLeft") || input.isDown("KeyA");
     const right = input.isDown("ArrowRight") || input.isDown("KeyD");
+
+    if (input.wasPressed("Space")) {
+      this.toggleGravity();
+    }
 
     // Steering: responsive at all speeds, slightly tighter when moving
     const speed = Math.hypot(this.vx, this.vy);
@@ -131,10 +140,10 @@ export class Kart {
     }
 
     // Main chassis
-    ctx.shadowColor = Theme.trackGlow;
+    ctx.shadowColor = this.gravityDir === 1 ? Theme.trackGlow : Theme.railGlow;
     ctx.shadowBlur = 14;
     ctx.fillStyle = "#0f172a";
-    ctx.strokeStyle = Theme.trackEdge;
+    ctx.strokeStyle = this.gravityDir === 1 ? Theme.trackEdge : Theme.railCore;
     ctx.lineWidth = 2.2;
 
     ctx.beginPath();

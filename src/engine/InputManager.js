@@ -1,3 +1,15 @@
+const GAMEPLAY_KEYS = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "Space",
+  "KeyW",
+  "KeyA",
+  "KeyS",
+  "KeyD",
+]);
+
 /**
  * Tracks keyboard and pointer input state for the game loop.
  */
@@ -17,6 +29,9 @@ export class InputManager {
   }
 
   _onKeyDown(event) {
+    if (GAMEPLAY_KEYS.has(event.code)) {
+      event.preventDefault();
+    }
     if (!this.keysDown.has(event.code)) {
       this.keysPressed.add(event.code);
     }
