@@ -50,7 +50,13 @@ function bootstrap() {
     },
     update(dt, { input: inp, stateManager: sm, width, height }) {
       arena.update(dt);
-      kart.update(dt, inp, { width, height }, arena.getSurfaces(width, height));
+      kart.update(
+        dt,
+        inp,
+        { width, height },
+        arena.getSurfaces(width, height),
+        arena.track.getCornerZones(width, height)
+      );
       if (inp.wasPressed("Escape") || inp.wasPressed("KeyP")) {
         sm.setState(GameStates.PAUSED);
       }

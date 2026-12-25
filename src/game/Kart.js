@@ -35,16 +35,38 @@ export class Kart {
     this.gravityIndex = 0;
     this.isGrounded = false;
     this.transitionTimer = 0;
+    this.boostTimer = 0;
+    this.feedbackText = "";
+    this.feedbackTimer = 0;
   }
 
   get gravity() {
     return GravityOrientations[this.gravityIndex];
   }
 
-  cycleGravity() {
+  cycleGravity(cornerZones = []) {
     this.gravityIndex = (this.gravityIndex + 1) % GravityOrientations.length;
     this.isGrounded = false;
     this.transitionTimer = 0.35;
+
+    // Check if player switched gravity accurately inside a corner zone
+    const inZone = cornerZones.find(
+      (z) => this.x >= z.x && this.x <= z.x + z.w && this.y >= z.y && this.y <= z.y + z.h
+    );
+    if (inZone) {
+      if (this.gravity.id === inZone.expectedGravity) {
+        this.boostTimer = 1.2;
+        this.vx *= 1.25;
+        this.vy *= 1.25;
+        this.feedbackText = "PERFECT SWITCH!";
+        this.feedbackTimer = 0.9;
+      } else {
+        this.vx *= 0.7;
+        this.vy *= 0.7;
+        this.feedbackText = "MISSED CORNER";
+        this.feedbackTimer = 0.8;
+      }
+    }
   }
 
   /**
@@ -53,18 +75,24 @@ export class Kart {
    * @param {{ width: number, height: number }} bounds
    * @param {Array<{ x: number, y: number, w: number, h: number }>} [surfaces]
    */
-  update(dt, input, bounds, surfaces = []) {
+  update(dt, input, bounds, surfaces = [], cornerZones = []) {
     const up = input.isDown("ArrowUp") || input.isDown("KeyW");
     const down = input.isDown("ArrowDown") || input.isDown("KeyS");
     const left = input.isDown("ArrowLeft") || input.isDown("KeyA");
     const right = input.isDown("ArrowRight") || input.isDown("KeyD");
 
     if (input.wasPressed("Space")) {
-      this.cycleGravity();
+      this.cycleGravity(cornerZones);
     }
 
     if (this.transitionTimer > 0) {
       this.transitionTimer = Math.max(0, this.transitionTimer - dt);
+    }
+    if (this.boostTimer > 0) {
+      this.boostTimer = Math.max(0, this.boostTimer - dt);
+    }
+    if (this.feedbackTimer > 0) {
+      this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
     }
 
     // Steering
@@ -102,9 +130,10 @@ export class Kart {
     this.vx *= drag;
     this.vy *= drag;
 
-    // Clamp max speed
+    // Clamp max speed (boosted if corner switch was accurate)
+    const activeMax = this.boostTimer > 0 ? this.maxSpeed * 1.35 : this.maxSpeed;
     const newSpeed = Math.hypot(this.vx, this.vy);
-    const limit = down && !up ? this.reverseMaxSpeed : this.maxSpeed;
+    const limit = down && !up ? this.reverseMaxSpeed : activeMax;
     if (newSpeed > limit) {
       const scale = limit / newSpeed;
       this.vx *= scale;
@@ -261,5 +290,16 @@ export class Kart {
     ctx.fill();
 
     ctx.restore();
+
+    // Floating corner feedback text
+    if (this.feedbackTimer > 0 && this.feedbackText) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, this.feedbackTimer * 1.5);
+      ctx.font = "700 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = this.boostTimer > 0 ? Theme.boostPad : Theme.hazardCore;
+      ctx.fillText(this.feedbackText, this.x, this.y - this.radius - 14);
+      ctx.restore();
+    }
   }
 }

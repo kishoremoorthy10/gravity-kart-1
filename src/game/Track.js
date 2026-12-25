@@ -49,6 +49,24 @@ export class Track {
   }
 
   /**
+   * Defines gravity-switch corner zones: switching to `expectedGravity`
+   * inside a zone rewards a speed boost; missing it penalizes speed.
+   * @param {number} w
+   * @param {number} h
+   */
+  getCornerZones(w, h) {
+    const padX = w * 0.08;
+    const padY = h * 0.14;
+    const size = 64;
+    return [
+      { id: "BR", x: w - padX - size, y: h - padY - size, w: size, h: size, expectedGravity: "RIGHT" },
+      { id: "TR", x: w - padX - size, y: padY, w: size, h: size, expectedGravity: "UP" },
+      { id: "TL", x: padX, y: padY, w: size, h: size, expectedGravity: "LEFT" },
+      { id: "BL", x: padX, y: h - padY - size, w: size, h: size, expectedGravity: "DOWN" },
+    ];
+  }
+
+  /**
    * Renders connected track segments, curved corners, and gravity-zone accents.
    * @param {CanvasRenderingContext2D} ctx
    * @param {number} w
